@@ -40,3 +40,10 @@ footer { margin-top: 24px; color: var(--suave); font-size: 12px; }
 .etiqueta span:last-child { color: var(--suave); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .barra { height: 10px; border-radius: 999px; background: var(--barra); overflow: hidden; margin-top: 4px; }
 .barra > div { height: 100%; background: var(--acento); border-radius: 999px; transition: width 0.4s ease; }
+
+/* Vista para proyectar */
+.proyeccion .tarjeta { max-width: 960px; }
+.proyeccion h1 { font-size: clamp(28px, 4vw, 48px); }
+.proyeccion .etiqueta { font-size: clamp(18px, 2.4vw, 28px); }
+.proyeccion .barra { height: 22px; }
+.proyeccion .total { font-size: 20px; color: var(--suave); }

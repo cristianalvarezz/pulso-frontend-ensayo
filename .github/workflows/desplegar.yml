@@ -1,0 +1,82 @@
+# DESPLEGAR una versión (etiqueta de git) en GitHub Pages y comprobarla en vivo.
+#   - Lo llama 'publicar' al empujar una etiqueta.
+#   - A mano (Actions → desplegar → Run workflow) sirve para REVERTIR: eliges una etiqueta anterior.
+name: desplegar
+run-name: desplegar ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Etiqueta a publicar (ej. v1.0.0). Para revertir, elige una anterior."
+        required: true
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    outputs:
+      url: ${{ steps.despliegue.outputs.page_url }}
+    env:
+      VERSION: ${{ inputs.version }}
+      API_URL: ${{ vars.API_URL }}
+      EQUIPO: ${{ vars.EQUIPO }}
+    steps:
+      - name: Revisar la configuración del repositorio
+        run: |
+          for v in API_URL EQUIPO; do
+            [ -n "${!v}" ] || { echo "::error::Falta la variable $v (Settings → Secrets and variables → Actions → Variables)."; exit 1; }
+          done
+
+      - name: Traer el código de ${{ inputs.version }}
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.version }}
+
+      - name: Armar el sitio con la configuración de producción
+        run: |
+          mkdir _sitio
+          rsync -a --exclude '.git*' --exclude _sitio --exclude tests --exclude scripts --exclude ayudas \
+                --exclude compose.yaml --exclude package.json --exclude '*.md' ./ _sitio/
+          cat > _sitio/config.js <<FIN
+          window.PULSO_CONFIG = { apiUrl: "$API_URL", equipo: "$EQUIPO", version: "$VERSION" };
+          FIN
+          echo "Archivos publicados:"; find _sitio -type f | sort
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _sitio
+          name: pagina-${{ inputs.version }}   # nombre único: en una reversión se despliegan dos en la misma ejecución
+
+      - id: despliegue
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: pagina-${{ inputs.version }}
+
+  comprobar:
+    needs: publicar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Comprobación en vivo (página, archivos, backend y un voto real)
+        run: node scripts/comprobar-publicacion.mjs "${{ needs.publicar.outputs.url }}" --version "${{ inputs.version }}"

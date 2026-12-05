@@ -1,0 +1,22 @@
+# PRUEBAS: en cada Pull Request y en cada cambio a main. También lo usa 'publicar' antes de desplegar.
+name: pruebas
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Pruebas unitarias
+        run: node --test

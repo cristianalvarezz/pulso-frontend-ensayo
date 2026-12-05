@@ -1,0 +1,65 @@
+# PUBLICAR: al empujar una etiqueta v*, prueba, despliega y comprueba en vivo.
+#   git tag v1.0.0 && git push origin v1.0.0
+# Si la comprobación pasa, la etiqueta 'ultima-verificada' se mueve a esta versión.
+# Si falla, se vuelve a desplegar la última versión verificada (reversión automática).
+name: publicar
+run-name: publicar ${{ github.ref_name }}
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  pruebas:
+    uses: ./.github/workflows/pruebas.yml
+
+  desplegar:
+    needs: pruebas
+    uses: ./.github/workflows/desplegar.yml
+    with:
+      version: ${{ github.ref_name }}
+
+  marcar-verificada:
+    needs: desplegar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Mover 'ultima-verificada' a ${{ github.ref_name }}
+        run: |
+          git tag -f ultima-verificada
+          git push -f origin refs/tags/ultima-verificada
+          echo "### ✅ ${{ github.ref_name }} quedó publicada y verificada" >> "$GITHUB_STEP_SUMMARY"
+
+  buscar-verificada:
+    needs: desplegar
+    if: ${{ always() && needs.desplegar.result == 'failure' }}
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.buscar.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: buscar
+        run: |
+          V=$(git tag --points-at ultima-verificada 2>/dev/null | grep '^v' | sort -V | tail -1)
+          if [ -z "$V" ]; then
+            echo "::error::${{ github.ref_name }} falló y no hay ninguna versión verificada a la cual volver."
+            exit 1
+          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "::warning::${{ github.ref_name }} no pasó la comprobación. Se revierte a $V."
+          echo "### ↩️ ${{ github.ref_name }} falló: se revierte a $V" >> "$GITHUB_STEP_SUMMARY"
+
+  revertir:
+    needs: buscar-verificada
+    uses: ./.github/workflows/desplegar.yml
+    with:
+      version: ${{ needs.buscar-verificada.outputs.version }}

@@ -103,9 +103,12 @@ Acepta peticiones desde `https://*.github.io` y desde `localhost`. Limita los vo
 ## Problemas frecuentes
 
 | Síntoma | Causa probable |
-|---|---|
+|---|---|## Taller Estud-IA
+
+Validación de CI/CD y rollback con GitHub Actions.
 | El PR propone fusionar en otro repositorio | Al abrir el PR, cambien **base repository** al de su equipo |
 | El workflow no aparece en *Actions* | El archivo no está en `.github/workflows/` o no está en la rama `main` |
 | `Resource not accessible by integration` | Faltan `permissions:` (`pages: write`, `id-token: write`) |
 | La página carga pero no vota | Abran la consola del navegador (F12): ¿a qué dirección llama? ¿hay un error de CORS? |
 | La comprobación espera y termina sin la versión | Pages tarda un poco. Si pasan 3 minutos, revisen que el job de publicar terminó bien |
+   

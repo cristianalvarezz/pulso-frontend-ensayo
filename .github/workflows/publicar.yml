@@ -60,6 +60,8 @@ jobs:
 
   revertir:
     needs: buscar-verificada
+    # always(): sin esto se omite, porque un ancestro (desplegar) falló.
+    if: ${{ always() && needs.buscar-verificada.result == 'success' }}
     uses: ./.github/workflows/desplegar.yml
     with:
       version: ${{ needs.buscar-verificada.outputs.version }}
